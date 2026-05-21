@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VIRUS — Juego Cooperativo</title>
+  <link rel="stylesheet" href="virus.css"/>
+  <style>
+    
+    #screen-mode {
+      position:fixed;inset:0;background:var(--bg);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:2rem;z-index:500;padding:2rem;
+    }
+    #screen-mode.hidden{display:none;}
+    .mode-title{
+      font-family:var(--mono);font-size:28px;font-weight:700;
+      color:var(--red);letter-spacing:3px;
+      text-shadow:0 0 20px rgba(255,61,90,0.5);
+      text-align:center;
+    }
+    .mode-sub{
+      font-family:var(--mono);font-size:11px;color:var(--text3);
+      letter-spacing:.2em;text-transform:uppercase;margin-top:-1.5rem;
+      text-align:center;
+    }
+    .mode-cards{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;}
+    .mode-card{
+      background:var(--bg2);border:1px solid var(--border2);border-radius:16px;
+      padding:1.75rem 2rem;cursor:pointer;
+      transition:all .2s ease;text-align:center;min-width:180px;
+    }
+    
+    .card,.mode-card,.modal-organ-btn{-webkit-tap-highlight-color:transparent;}
+    .mode-card:hover{
+      transform:translateY(-6px);
+      box-shadow:0 12px 30px rgba(0,0,0,.5);
+    }
+    .mode-card.bot:hover{border-color:var(--blue);}
+    .mode-card.pvp:hover{border-color:var(--purple);}
+    .mode-card .mc-icon{font-size:42px;margin-bottom:.75rem;}
+    .mode-card .mc-name{
+      font-family:var(--mono);font-size:15px;font-weight:700;
+      letter-spacing:.1em;color:var(--text);margin-bottom:.4rem;
+    }
+    .mode-card .mc-desc{font-size:12px;color:var(--text2);line-height:1.5;}
+    .mode-card.bot .mc-name{color:var(--blue);}
+    .mode-card.pvp .mc-name{color:var(--purple);}
+
+    
+    .bot-thinking{
+      background:var(--blue-bg);border:1px solid rgba(64,196,255,.3);
+      border-radius:var(--radius);padding:10px 16px;
+      font-family:var(--mono);font-size:12px;color:var(--blue);
+      letter-spacing:.05em;display:none;align-items:center;gap:10px;
+    }
+    .bot-thinking.show{display:flex;}
+    .bot-dots span{
+      display:inline-block;width:6px;height:6px;border-radius:50%;
+      background:var(--blue);margin:0 2px;
+      animation:dot-blink 1.2s ease infinite;
+    }
+    .bot-dots span:nth-child(2){animation-delay:.2s;}
+    .bot-dots span:nth-child(3){animation-delay:.4s;}
+    @keyframes dot-blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+   
+    .event-banner{
+      background:var(--red-bg);border:1px solid var(--red-dim);
+      border-radius:var(--radius);padding:10px 16px;
+      font-family:var(--mono);font-size:12px;color:var(--red);
+      letter-spacing:.05em;display:none;align-items:center;gap:10px;
+    }
+    .event-banner.show{display:flex;}
+    .event-banner .ev-icon{font-size:20px;}
+    .event-banner .ev-name{font-weight:700;font-size:13px;letter-spacing:.1em;}
+    .event-banner .ev-desc{color:var(--text2);font-size:11px;}
+
+    .btn-row{justify-content:space-between;}
+    .btn-reset{
+      font-family:var(--mono);font-size:11px;font-weight:700;
+      letter-spacing:.1em;text-transform:uppercase;
+      padding:9px 16px;border-radius:var(--radius);
+      border:1px solid rgba(255,215,64,.3);background:var(--yellow-bg);
+      color:var(--yellow);cursor:pointer;transition:all .15s;
+    }
+    .btn-reset:hover{border-color:var(--yellow);box-shadow:0 0 10px rgba(255,215,64,.15);}
+
+    .endscreen .btn-restart-soft{
+      font-family:var(--mono);font-size:11px;font-weight:700;
+      letter-spacing:.1em;text-transform:uppercase;
+      padding:10px 28px;border-radius:var(--radius);
+      border:1px solid var(--border2);background:var(--bg2);
+      color:var(--text2);cursor:pointer;transition:all .15s;
+    }
+    .endscreen .btn-restart-soft:hover{color:var(--text);border-color:var(--text3);}
+    .endscreen .btn-mode{
+      font-family:var(--mono);font-size:11px;font-weight:700;
+      letter-spacing:.1em;text-transform:uppercase;
+      padding:10px 28px;border-radius:var(--radius);
+      border:1px solid rgba(255,61,90,.3);background:var(--red-bg);
+      color:var(--red);cursor:pointer;transition:all .15s;
+    }
+    .endscreen .btn-mode:hover{border-color:var(--red);}
+
+    .organ-threat{
+      font-size:9px;font-family:var(--mono);
+      color:var(--orange);letter-spacing:.05em;margin-top:2px;
+    }
+
+    
+    .win-flash { animation: win-pulse 0.6s ease 3; }
+    @keyframes win-pulse {
+      0%,100%{background:transparent;}
+      50%{background:rgba(0,230,118,.08);}
+    }
+
+    
+    .btn-menu{
+      font-family:var(--mono);font-size:11px;font-weight:700;
+      letter-spacing:.1em;text-transform:uppercase;
+      padding:9px 14px;border-radius:var(--radius);
+      border:1px solid rgba(206,147,216,.3);background:var(--purple-bg);
+      color:var(--purple);cursor:pointer;transition:all .15s;
+    }
+    .btn-menu:hover{border-color:var(--purple);box-shadow:0 0 10px rgba(206,147,216,.15);}
+
+   
+    @media(max-width:600px){
+      .game-wrap{padding:1rem .6rem 5rem;}
+      .hud{flex-wrap:wrap;gap:8px;}
+      .hud-stats{flex-wrap:wrap;gap:10px;justify-content:flex-end;}
+      .game-title{font-size:17px;}
+      .stat-val{font-size:15px;}
+      .organs-grid{grid-template-columns:repeat(3,1fr);}
+      
+      .hands-row{grid-template-columns:1fr;}
+      .hand-panel{padding:.75rem;}
+      .card{width:62px;min-height:84px;}
+      .card-icon{font-size:20px;}
+      .card-name{font-size:7px;}
+      .turn-bar{flex-wrap:wrap;gap:6px;}
+      .turn-action{width:100%;order:3;font-size:12px;}
+      .actions-left{font-size:10px;}
+      .btn-row{flex-wrap:wrap;gap:8px;}
+      .btn,.btn-reset,.btn-menu{font-size:10px;padding:10px 12px;}
+      .btn.end-turn{padding:10px 14px;}
+      .modal{padding:1rem;}
+      .modal-organs{grid-template-columns:repeat(3,1fr);}
+      .endscreen{padding:1.5rem 1rem;}
+      .end-title{font-size:22px;}
+      .end-sub{font-size:13px;}
+    }
+    @media(max-width:380px){
+      .organs-grid{grid-template-columns:repeat(3,1fr);}
+      .card{width:54px;min-height:76px;}
+      .hud-stats .stat:last-child{display:none;}
+    }
+  </style>
+</head>
+<body>
+
+
+<div id="screen-mode">
+  <div class="mode-title">☣ VIRUS</div>
+  <div class="mode-sub">Juego cooperativo · Elegí cómo jugar</div>
+  <div class="mode-cards">
+    <div class="mode-card bot" onclick="G.startGame('bot')">
+      <div class="mc-icon">🤖</div>
+      <div class="mc-name">vs BOT</div>
+      <div class="mc-desc">Jugás vos contra la IA.<br>El bot juega el turno de Jugador 2 automáticamente.</div>
+    </div>
+    <div class="mode-card pvp" onclick="G.startGame('pvp')">
+      <div class="mc-icon">👥</div>
+      <div class="mc-name">2 JUGADORES</div>
+      <div class="mc-desc">Dos personas en el mismo dispositivo.<br>Se turnan para jugar cooperativamente.</div>
+    </div>
+  </div>
+</div>
+
+
+<div class="game-wrap">
+
+  <div class="hud">
+    <div class="game-title">☣ VIRUS</div>
+    <div class="hud-stats">
+      <div class="stat">
+        <div class="stat-label">Ronda</div>
+        <div class="stat-val" id="hud-round">1</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Infectados</div>
+        <div class="stat-val danger" id="hud-infected">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Curados</div>
+        <div class="stat-val ok" id="hud-cured">0</div>
+      </div>
+      <div class="stat" id="hud-progress-stat" style="display:none;">
+        <div class="stat-label">Progreso</div>
+        <div style="width:80px;height:8px;background:var(--bg3);border-radius:4px;border:1px solid var(--border);margin-top:4px;overflow:hidden;">
+          <div id="hud-progress-bar" style="height:100%;background:var(--green);border-radius:4px;width:0%;transition:width 0.4s ease;"></div>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Modo</div>
+        <div class="stat-val" id="hud-mode" style="font-size:13px;color:var(--text2);">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn-bar">
+    <span class="turn-label">Turno</span>
+    <span class="turn-name p1" id="turn-name">JUGADOR 1</span>
+    <span class="turn-action" id="turn-action">Jugá una carta o terminá el turno</span>
+    <span class="actions-left" id="actions-left">2 acciones</span>
+  </div>
+
+ 
+  <div class="bot-thinking" id="bot-thinking">
+    <span>🤖 Bot analizando</span>
+    <div class="bot-dots"><span></span><span></span><span></span></div>
+  </div>
+
+  
+  <div class="event-banner" id="event-banner">
+    <span class="ev-icon" id="ev-icon"></span>
+    <div>
+      <div class="ev-name" id="ev-name"></div>
+      <div class="ev-desc" id="ev-desc"></div>
+    </div>
+  </div>
+
+ 
+  <div class="patient-section" id="patient-section">
+    <div class="section-title">☤ Estado del paciente</div>
+    <div class="organs-grid" id="organs-grid"></div>
+  </div>
+
+  
+  <div class="hands-row">
+    <div class="hand-panel" id="hand-p1">
+      <div class="player-label p1" id="label-p1">▶ Jugador 1</div>
+      <div class="cards-row" id="cards-p1"></div>
+    </div>
+    <div class="hand-panel" id="hand-p2">
+      <div class="player-label p2" id="label-p2">▶ Jugador 2</div>
+      <div class="cards-row" id="cards-p2"></div>
+    </div>
+  </div>
+
+ 
+  <div class="log-panel" id="log-panel">
+    <span class="log-entry sys">— Seleccioná un modo de juego. —</span>
+  </div>
+
+ 
+  <div class="btn-row">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-reset" onclick="G.resetLevel()">↺ Reiniciar</button>
+      <button class="btn-menu" id="btn-menu" onclick="G.goToMenu()">☰ Modo</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" id="btn-draw" onclick="G.drawCard()">Robar carta</button>
+      <button class="btn end-turn" id="btn-end-turn" onclick="G.endTurn()">Terminar turno ›</button>
+    </div>
+  </div>
+
+</div>
+
+
+<div class="modal-backdrop" id="organ-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Elegí un órgano</div>
+    <div class="modal-organs" id="modal-organs"></div>
+    <div class="btn-cancel" onclick="G.closeModal()">Cancelar</div>
+  </div>
+</div>
+
+
+<div class="endscreen" id="endscreen">
+  <div class="end-icon"  id="end-icon"></div>
+  <div class="end-title" id="end-title"></div>
+  <div class="end-sub"   id="end-sub"></div>
+  <button class="btn-restart"      onclick="G.resetLevel()">↺ Reiniciar nivel</button>
+  <button class="btn-restart-soft" onclick="G.restart()">Nueva partida (mismo modo)</button>
+  <button class="btn-mode"         onclick="G.goToMenu()">Cambiar modo de juego</button>
+</div>
+
+<script>
+
+const ORGANS = [
+  {id:'corazon',name:'Corazón', icon:'🫀'},
+  {id:'pulmon', name:'Pulmón',  icon:'🫁'},
+  {id:'cerebro',name:'Cerebro', icon:'🧠'},
+  {id:'higado', name:'Hígado',  icon:'🫙'},
+  {id:'rinon',  name:'Riñón',   icon:'🧪'},
+];
+
+const CARD_DEFS = [
+  {type:'cure',       name:'Cura',          icon:'💊', count:8},
+  {type:'vaccine',    name:'Vacuna',         icon:'💉', count:4},
+  {type:'shield',     name:'Escudo',         icon:'🛡️', count:4},
+  {type:'scan',       name:'Escáner',        icon:'🔬', count:3},
+  {type:'antibiotic', name:'Antibiótico',    icon:'🧫', count:3},
+  {type:'spread',     name:'Contagio',       icon:'🦠', count:5},
+  {type:'parasite',   name:'Parásito',       icon:'🪱', count:3},
+  {type:'mutation',   name:'Mutación',       icon:'☢️', count:3},
+  {type:'plague',     name:'Plaga',          icon:'💀', count:2},
+];
+
+const INFECTION_EVENTS = [
+  {id:'spread',   name:'Propagación', icon:'🦠', desc:'El virus se extiende a un órgano sano.',        weight:40},
+  {id:'mutate',   name:'Mutación',    icon:'☢️', desc:'Un órgano infectado duplica sus virus.',         weight:20},
+  {id:'plague',   name:'Plaga',       icon:'💀', desc:'Todos los órganos sanos reciben 1 virus.',       weight:10},
+  {id:'necrosis', name:'Necrosis',    icon:'🩸', desc:'Un órgano sano cae directo a estado crítico.',   weight:15},
+  {id:'parasite', name:'Parásito',    icon:'🪱', desc:'Un órgano curado pierde su cura y se infecta.', weight:15},
+];
+
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildDeck(){
+  const deck=[];
+  CARD_DEFS.forEach(d=>{
+    for(let i=0;i<d.count;i++) deck.push({...d,uid:Math.random().toString(36).slice(2)});
+  });
+  return shuffle(deck);
+}
+
+function weightedRandom(items){
+  let r=Math.random()*items.reduce((s,e)=>s+e.weight,0);
+  for(const e of items){r-=e.weight;if(r<=0)return e;}
+  return items[0];
+}
+
+
+const G=(()=>{
+  let state={};
+  let gameMode='pvp'; // 'pvp' | 'bot'
+  let botTimer=null;
+
+  
+  function goToMenu(){
+    if(botTimer){clearTimeout(botTimer);botTimer=null;}
+    state.gameOver=true; // detener cualquier flujo activo
+    document.getElementById('endscreen').classList.remove('open');
+    document.getElementById('bot-thinking').classList.remove('show');
+    document.getElementById('event-banner').classList.remove('show');
+    document.getElementById('screen-mode').classList.remove('hidden');
+  }
+
+  function startGame(mode){
+    gameMode=mode;
+    document.getElementById('screen-mode').classList.add('hidden');
+    document.getElementById('hud-mode').textContent= mode==='bot'?'🤖 BOT':'👥 PvP';
+    document.getElementById('label-p2').textContent= mode==='bot'? '▶ BOT' : '▶ Jugador 2';
+    init();
+  }
+
+  /* ─── Init ─── */
+  function freshOrgans(){
+    return ORGANS.map(o=>({...o,viruses:0,shield:false,cured:false,dead:false,threat:''}));
+  }
+
+  function init(){
+    if(botTimer){clearTimeout(botTimer);botTimer=null;}
+    state={
+      round:1, turn:0, actionsLeft:2,
+      deck:buildDeck(), hands:[[],[]], organs:freshOrgans(),
+      selectedCard:null, gameOver:false, scanActive:false,
+    };
+    for(let p=0;p<2;p++) for(let i=0;i<4;i++) dealTo(p);
+    doSpread();
+    document.getElementById('event-banner').classList.remove('show');
+    document.getElementById('bot-thinking').classList.remove('show');
+    document.getElementById('endscreen').classList.remove('open');
+    document.getElementById('patient-section').classList.remove('win-flash');
+    render();
+    addLog('sys','— Partida iniciada. ¡Cooperen para curar al paciente! —');
+  }
+
+  function resetLevel(){ init(); }
+
+  function restart(){
+    document.getElementById('endscreen').classList.remove('open');
+    init();
+  }
+
+  function dealTo(p){
+    if(state.deck.length===0) state.deck=buildDeck();
+    state.hands[p].push(state.deck.pop());
+  }
+
+  /* ─── Render ─── */
+  function render(){
+    renderOrgans();
+    renderHands();
+    renderHUD();
+    renderTurnBar();
+  }
+
+  function renderHUD(){
+    const alive  = state.organs.filter(o=>!o.dead);
+    const curedN = state.organs.filter(o=>o.cured).length;
+    const infectedN = state.organs.filter(o=>o.viruses>0&&!o.dead).length;
+    document.getElementById('hud-round').textContent    = state.round;
+    document.getElementById('hud-infected').textContent = infectedN;
+    document.getElementById('hud-cured').textContent    = curedN;
+    // Progreso
+    const progStat = document.getElementById('hud-progress-stat');
+    const progBar  = document.getElementById('hud-progress-bar');
+    if(alive.length>0){
+      progStat.style.display='block';
+      const pct = Math.round((curedN/alive.length)*100);
+      progBar.style.width=pct+'%';
+      progBar.style.background = pct===100?'var(--green)': pct>=60?'#00c87a':'var(--blue)';
+    }
+  }
+
+  function renderTurnBar(){
+    const isBotTurn = gameMode==='bot' && state.turn===1;
+    const names=['JUGADOR 1', gameMode==='bot'?'BOT 🤖':'JUGADOR 2'];
+    const cls=['p1','p2'];
+    const tn=document.getElementById('turn-name');
+    tn.textContent=names[state.turn];
+    tn.className='turn-name '+cls[state.turn];
+    document.getElementById('actions-left').textContent=
+      state.actionsLeft+' acción'+(state.actionsLeft!==1?'es':'');
+    document.getElementById('turn-action').textContent=
+      isBotTurn ? 'El bot está pensando...' : 'Jugá una carta o terminá el turno';
+    document.getElementById('btn-end-turn').className=
+      'btn end-turn'+(state.turn===1?' p2-turn':'');
+    // Deshabilitar botones durante turno del bot
+    document.getElementById('btn-draw').disabled    = isBotTurn;
+    document.getElementById('btn-end-turn').disabled= isBotTurn;
+    // En modo bot, ocultar "Terminar turno" — el turno termina automático
+    const endBtn = document.getElementById('btn-end-turn');
+    if(gameMode==='bot'){
+      endBtn.style.display = 'none';
+    } else {
+      endBtn.style.display = '';
+    }
+
+    ['hand-p1','hand-p2'].forEach((id,i)=>{
+      const el=document.getElementById(id);
+      el.classList.toggle('active-player', i===state.turn);
+      el.classList.toggle('p2-active', i===1&&state.turn===1);
+    });
+  }
+
+  function renderOrgans(){
+    const grid=document.getElementById('organs-grid');
+    grid.innerHTML='';
+    state.organs.forEach(o=>{
+      const div=document.createElement('div');
+      let cls='organ ';
+      if(o.dead)         cls+='dead';
+      else if(o.cured)   cls+='cured';
+      else if(o.viruses>0) cls+='infected';
+      else               cls+='healthy';
+      div.className=cls;
+      let st=o.dead?'PERDIDO':o.cured?'CURADO':o.viruses>0?'INFECTADO':'SANO';
+      if(o.shield&&!o.dead) st+=' 🛡';
+      div.innerHTML=`
+        <div class="organ-icon">${o.icon}</div>
+        <div class="organ-name">${o.name}</div>
+        <div class="organ-status">${st}</div>
+        ${o.viruses>0&&!o.dead?`<div class="virus-count">${o.viruses}☣</div>`:''}
+        ${o.threat?`<div class="organ-threat">${o.threat}</div>`:''}
+      `;
+      grid.appendChild(div);
+    });
+  }
+
+  function renderHands(){
+    [0,1].forEach(p=>{
+      const el=document.getElementById('cards-p'+(p+1));
+      el.innerHTML='';
+      const isBotP= gameMode==='bot'&&p===1;
+      state.hands[p].forEach((card,idx)=>{
+        const div=document.createElement('div');
+        const isActive=p===state.turn&&!state.gameOver;
+        const isSel=state.selectedCard&&state.selectedCard.player===p&&state.selectedCard.idx===idx;
+        let cls='card '+card.type;
+        if(isSel) cls+=' selected';
+        if(isActive&&state.actionsLeft>0&&!isBotP) cls+=' playable';
+        else if(!isActive||isBotP) cls+=' locked card-facedown';
+        div.className=cls;
+        div.style.animationDelay=(idx*0.05)+'s';
+        // Bot cards face down always; active player sees own cards
+        if(p===state.turn&&!isBotP){
+          div.innerHTML=`<div class="card-icon">${card.icon}</div><div class="card-name">${card.name}</div>`;
+        } else if(state.scanActive&&!isBotP){
+          div.innerHTML=`<div class="card-icon">${card.icon}</div><div class="card-name">${card.name}</div>`;
+        } else {
+          div.innerHTML=`<div class="card-icon">🂠</div><div class="card-name"></div>`;
+        }
+        if(isActive&&state.actionsLeft>0&&!isBotP){
+          div.addEventListener('click',()=>selectCard(p,idx,card));
+        }
+        el.appendChild(div);
+      });
+    });
+  }
+
+  /* ─── Selección y juego de carta (jugador humano) ─── */
+  function selectCard(p,idx,card){
+    if(state.gameOver) return;
+    if(p!==state.turn) return;
+    if(state.actionsLeft<=0){addLog('sys','— Sin acciones. Terminá el turno. —');return;}
+    if(gameMode==='bot'&&p===1) return;
+
+    if(state.selectedCard&&state.selectedCard.idx===idx&&state.selectedCard.player===p){
+      state.selectedCard=null; renderHands(); return;
+    }
+    state.selectedCard={player:p,idx,card};
+    renderHands();
+    resolveCardUI(p,idx,card);
+  }
+
+  function resolveCardUI(p,idx,card){
+    const cb=(oid)=>playCard(p,idx,card,oid);
+    switch(card.type){
+      case 'scan':
+      case 'plague':
+        playCard(p,idx,card,null); break;
+      case 'cure':
+      case 'vaccine':
+      case 'antibiotic':
+        openModal('Elegí un órgano infectado','infected',cb); break;
+      case 'shield':
+        openModal('Elegí un órgano sano para proteger','shieldable',cb); break;
+      case 'spread':
+        openModal('🦠 Elegí un órgano a infectar','spreadable',cb); break;
+      case 'parasite':
+        openModal('🪱 Elegí un órgano curado a parasitar','parasitable',cb); break;
+      case 'mutation':
+        openModal('☢️ Elegí un órgano infectado a mutar','infected',cb); break;
+    }
+  }
+
+  /* ─── Ejecutar carta (humano y bot) ─── */
+  function playCard(p,idx,card,organId){
+    closeModal();
+    // Buscar índice actual en caso de que la mano haya cambiado
+    const realIdx = state.hands[p].findIndex(c=>c===card);
+    if(realIdx===-1) return;
+    state.hands[p].splice(realIdx,1);
+    state.actionsLeft--;
+    state.selectedCard=null;
+
+    const organ=organId?state.organs.find(o=>o.id===organId):null;
+
+    if(card.type==='cure'&&organ){
+      organ.viruses=Math.max(0,organ.viruses-1);
+      if(organ.viruses===0){organ.cured=true;organ.threat='';}
+      addLog('good',`💊 J${p+1} curó ${organ.name}. Virus restantes: ${organ.viruses}.`);
+    }
+    else if(card.type==='vaccine'&&organ){
+      organ.viruses=0;organ.cured=true;organ.threat='';
+      addLog('good',`💉 J${p+1} vacunó ${organ.name}. ¡Curado!`);
+    }
+    else if(card.type==='antibiotic'&&organ){
+      organ.viruses=Math.max(0,organ.viruses-2);
+      if(organ.viruses===0){organ.cured=true;organ.threat='';}
+      addLog('good',`🧫 J${p+1} usó Antibiótico en ${organ.name}. Quedan: ${organ.viruses} virus.`);
+    }
+    else if(card.type==='shield'&&organ){
+      organ.shield=true;
+      addLog('info',`🛡️ J${p+1} protegió ${organ.name}.`);
+    }
+    else if(card.type==='scan'){
+      state.scanActive=true;
+      addLog('info',`🔬 J${p+1} usó Escáner. Virus visibles este turno.`);
+    }
+    else if(card.type==='spread'&&organ){
+      if(organ.shield){
+        addLog('sys',`🛡️ ${organ.name} estaba protegido. Contagio bloqueado.`);
+      } else {
+        organ.viruses++;organ.cured=false;organ.threat='☣ contagio';
+        if(organ.viruses>=4) killOrgan(organ);
+        else addLog('bad',`🦠 J${p+1} jugó Contagio. ${organ.name}: ${organ.viruses} virus.`);
+      }
+    }
+    else if(card.type==='parasite'&&organ){
+      organ.cured=false;organ.viruses=2;organ.threat='🪱 parásito';
+      addLog('bad',`🪱 J${p+1} jugó Parásito. ¡${organ.name} re-infectado con 2 virus!`);
+    }
+    else if(card.type==='mutation'&&organ){
+      organ.viruses=Math.min(organ.viruses*2||2,6);organ.threat='☢️ mutado';
+      if(organ.viruses>=4) killOrgan(organ);
+      else addLog('bad',`☢️ J${p+1} jugó Mutación. ${organ.name}: ${organ.viruses} virus.`);
+    }
+    else if(card.type==='plague'){
+      let cnt=0;
+      state.organs.forEach(o=>{
+        if(!o.dead&&!o.shield){o.viruses++;o.cured=false;o.threat='💀 plaga';cnt++;
+          if(o.viruses>=4) killOrgan(o);}
+      });
+      addLog('bad',`💀 J${p+1} jugó Plaga. ¡${cnt} órganos infectados!`);
+    }
+
+    const won=checkWinLose();
+    render();
+    if(won||state.gameOver) return;
+    // Bot: seguir si le quedan acciones
+    if(gameMode==='bot'&&state.turn===1&&state.actionsLeft>0){
+      scheduleBotAction(); return;
+    }
+    // Auto-fin de turno del jugador humano en modo bot cuando se quedó sin acciones
+    if(gameMode==='bot'&&state.turn===0&&state.actionsLeft<=0){
+      setTimeout(()=>endTurn(), 600);
+    }
+  }
+
+  /* ─── Modal ─── */
+  function filterOrgans(filter){
+    let avail=state.organs.filter(o=>!o.dead);
+    if(filter==='infected')   return avail.filter(o=>o.viruses>0);
+    if(filter==='shieldable') return avail.filter(o=>!o.shield&&!o.cured);
+    if(filter==='spreadable') return avail;
+    if(filter==='parasitable')return avail.filter(o=>o.cured);
+    return avail;
+  }
+
+  function openModal(title,filter,cb){
+    const avail=filterOrgans(filter);
+    if(avail.length===0){
+      addLog('sys','— No hay órganos válidos para esta carta. Cancelado. —');
+      state.selectedCard=null;renderHands();return;
+    }
+    document.getElementById('modal-title').textContent=title;
+    const container=document.getElementById('modal-organs');
+    container.innerHTML='';
+    avail.forEach(o=>{
+      const btn=document.createElement('div');
+      btn.className='modal-organ-btn';
+      btn.innerHTML=`<span class="m-icon">${o.icon}</span><span class="m-name">${o.name}${o.viruses>0?' ('+o.viruses+'☣)':''}</span>`;
+      btn.addEventListener('click',()=>{
+        document.getElementById('organ-modal').classList.remove('open');
+        cb(o.id);
+      });
+      container.appendChild(btn);
+    });
+    document.getElementById('organ-modal').classList.add('open');
+  }
+
+  function closeModal(){
+    document.getElementById('organ-modal').classList.remove('open');
+    state.selectedCard=null;renderHands();
+  }
+
+  /* ─── Fin de turno ─── */
+  function endTurn(){
+    if(state.gameOver) return;
+    if(gameMode==='bot'&&state.turn===1) return; // bot maneja su propio turno
+    const p=state.turn;
+    while(state.hands[p].length<4) dealTo(p);
+
+    if(state.turn===1){
+      state.round++;
+      triggerInfectionEvent();
+    }
+
+    state.turn=state.turn===0?1:0;
+    state.actionsLeft=2;
+    state.scanActive=false;
+    state.organs.forEach(o=>{if(!o.dead) o.threat='';});
+    addLog('sys',`— Turno de ${state.turn===0?'Jugador 1':gameMode==='bot'?'Bot 🤖':'Jugador 2'}. Ronda ${state.round}. —`);
+
+    const won=checkWinLose();
+    render();
+
+    if(!won&&!state.gameOver&&gameMode==='bot'&&state.turn===1){
+      scheduleBotAction();
+    }
+  }
+
+  function drawCard(){
+    if(state.gameOver) return;
+    if(gameMode==='bot'&&state.turn===1) return;
+    if(state.actionsLeft<=0){addLog('sys','— Sin acciones. —');return;}
+    dealTo(state.turn);
+    state.actionsLeft--;
+    addLog('info',`Jugador ${state.turn+1} robó una carta.`);
+    render();
+    if(gameMode==='bot'&&state.turn===0&&state.actionsLeft<=0){
+      setTimeout(()=>endTurn(), 600);
+    }
+  }
+
+  /* ══════════════════════════════════════════
+     BOT IA
+  ══════════════════════════════════════════ */
+  function scheduleBotAction(){
+    document.getElementById('bot-thinking').classList.add('show');
+    botTimer=setTimeout(()=>{ botAction(); },900+Math.random()*600);
+  }
+
+  function botAction(){
+    document.getElementById('bot-thinking').classList.remove('show');
+    if(state.gameOver||state.turn!==1) return;
+    if(state.actionsLeft<=0){ botEndTurn(); return; }
+
+    const hand=state.hands[1];
+    if(hand.length===0){ botEndTurn(); return; }
+
+    // Prioridades del bot:
+    // 1. Si hay una vacuna y un órgano muy infectado (>=3 virus) → vacunar
+    // 2. Si hay antibiótico y órgano infectado → antibiótico
+    // 3. Si hay cura y órgano infectado → curar el más infectado
+    // 4. Si hay escudo y órgano sano → escudar
+    // 5. Si hay carta mala → jugarla en el órgano menos infectado
+    // 6. Si no hay nada útil → robar carta
+
+    const infected=state.organs.filter(o=>o.viruses>0&&!o.dead).sort((a,b)=>b.viruses-a.viruses);
+    const healthy =state.organs.filter(o=>!o.dead&&!o.cured&&!o.shield&&o.viruses===0);
+    const cured   =state.organs.filter(o=>o.cured&&!o.dead);
+
+    const findCard=(...types)=>hand.find(c=>types.includes(c.type));
+    const findIdx =(...types)=>hand.findIndex(c=>types.includes(c.type));
+
+    let played=false;
+
+    // Vacuna en órgano crítico
+    if(!played){
+      const vc=findCard('vaccine');
+      if(vc&&infected.length>0&&infected[0].viruses>=2){
+        played=true;
+        addLog('info',`🤖 Bot usa Vacuna en ${infected[0].name}.`);
+        playCard(1,findIdx('vaccine'),vc,infected[0].id);
+      }
+    }
+    // Antibiótico
+    if(!played){
+      const ab=findCard('antibiotic');
+      if(ab&&infected.length>0){
+        played=true;
+        addLog('info',`🤖 Bot usa Antibiótico en ${infected[0].name}.`);
+        playCard(1,findIdx('antibiotic'),ab,infected[0].id);
+      }
+    }
+    // Cura
+    if(!played){
+      const cu=findCard('cure');
+      if(cu&&infected.length>0){
+        played=true;
+        addLog('info',`🤖 Bot usa Cura en ${infected[0].name}.`);
+        playCard(1,findIdx('cure'),cu,infected[0].id);
+      }
+    }
+    // Escáner si hay muchos infectados sin conocer
+    if(!played){
+      const sc=findCard('scan');
+      if(sc&&infected.length>2){
+        played=true;
+        addLog('info',`🤖 Bot usa Escáner.`);
+        playCard(1,findIdx('scan'),sc,null);
+      }
+    }
+    // Escudo si hay sanos
+    if(!played){
+      const sh=findCard('shield');
+      if(sh&&healthy.length>0){
+        played=true;
+        addLog('info',`🤖 Bot usa Escudo en ${healthy[0].name}.`);
+        playCard(1,findIdx('shield'),sh,healthy[0].id);
+      }
+    }
+    // Cartas malas — jugarlas en el órgano MENOS infectado (minimizar daño)
+    if(!played){
+      const sp=findCard('spread');
+      if(sp){
+        const target=[...state.organs].filter(o=>!o.dead).sort((a,b)=>a.viruses-b.viruses)[0];
+        if(target){
+          played=true;
+          addLog('bad',`🤖 Bot descarta Contagio en ${target.name}.`);
+          playCard(1,findIdx('spread'),sp,target.id);
+        }
+      }
+    }
+    if(!played){
+      const mu=findCard('mutation');
+      if(mu&&infected.length>0){
+        // mutar el que tiene menos virus para minimizar el daño
+        const least=infected[infected.length-1];
+        played=true;
+        addLog('bad',`🤖 Bot descarta Mutación en ${least.name}.`);
+        playCard(1,findIdx('mutation'),mu,least.id);
+      }
+    }
+    if(!played){
+      const pa=findCard('parasite');
+      if(pa&&cured.length>0){
+        played=true;
+        addLog('bad',`🤖 Bot descarta Parásito en ${cured[0].name}.`);
+        playCard(1,findIdx('parasite'),pa,cured[0].id);
+      }
+    }
+    if(!played){
+      const pl=findCard('plague');
+      if(pl){
+        played=true;
+        addLog('bad',`🤖 Bot descarta Plaga.`);
+        playCard(1,findIdx('plague'),pl,null);
+      }
+    }
+    // Si no jugó nada útil → robar carta o terminar turno
+    if(!played){
+      if(state.actionsLeft>0&&hand.length<=3){
+        dealTo(1);
+        state.actionsLeft--;
+        addLog('info','🤖 Bot robó una carta.');
+        render();
+        if(state.actionsLeft>0) scheduleBotAction();
+        else botEndTurn();
+      } else {
+        botEndTurn();
+      }
+    }
+  }
+
+  function botEndTurn(){
+    if(state.gameOver||state.turn!==1) return;
+    document.getElementById('bot-thinking').classList.remove('show');
+    while(state.hands[1].length<4) dealTo(1);
+    state.round++;
+    triggerInfectionEvent();
+    state.turn=0;
+    state.actionsLeft=2;
+    state.scanActive=false;
+    state.organs.forEach(o=>{if(!o.dead) o.threat='';});
+    addLog('sys',`— Turno del Jugador 1. Ronda ${state.round}. —`);
+    checkWinLose();
+    render();
+  }
+
+  /* ═══════════════════════════════
+     INFECCIÓN AUTOMÁTICA
+  ═══════════════════════════════ */
+  function triggerInfectionEvent(){
+    const ev=weightedRandom(INFECTION_EVENTS);
+    showEventBanner(ev);
+    if(ev.id==='spread') doSpread();
+    else if(ev.id==='mutate'){
+      const inf=state.organs.filter(o=>o.viruses>0&&!o.dead);
+      if(inf.length>0){
+        const t=inf[Math.floor(Math.random()*inf.length)];
+        t.viruses=Math.min(t.viruses+2,6);t.threat='☢️ mutado';
+        if(t.viruses>=4) killOrgan(t);
+        else addLog('bad',`☢️ Mutación en ${t.name}. Virus: ${t.viruses}.`);
+      }
+    }
+    else if(ev.id==='plague'){
+      let cnt=0;
+      state.organs.forEach(o=>{
+        if(!o.dead&&!o.shield&&!o.cured){o.viruses++;o.threat='💀 plaga';cnt++;
+          if(o.viruses>=4) killOrgan(o);}
+      });
+      addLog('bad',`💀 ¡PLAGA! ${cnt} órganos infectados.`);
+    }
+    else if(ev.id==='necrosis'){
+      const h=state.organs.filter(o=>!o.dead&&!o.cured&&!o.shield&&o.viruses===0);
+      if(h.length>0){
+        const t=h[Math.floor(Math.random()*h.length)];
+        t.viruses=3;t.threat='🩸 necrosis';
+        addLog('bad',`🩸 Necrosis: ${t.name} cayó a 3 virus.`);
+      }
+    }
+    else if(ev.id==='parasite'){
+      const c=state.organs.filter(o=>o.cured&&!o.dead);
+      if(c.length>0){
+        const t=c[Math.floor(Math.random()*c.length)];
+        t.cured=false;t.viruses=2;t.threat='🪱 parásito';
+        addLog('bad',`🪱 Parásito: ${t.name} re-infectado.`);
+      } else doSpread();
+    }
+  }
+
+  function doSpread(){
+    const targets=state.organs.filter(o=>!o.shield&&!o.cured&&!o.dead);
+    if(targets.length===0) return;
+    const t=targets[Math.floor(Math.random()*targets.length)];
+    t.viruses++;t.threat='☣ contagio';
+    if(t.viruses>=4) killOrgan(t);
+    else addLog('bad',`☣ Propagación a ${t.name}. Virus: ${t.viruses}.`);
+  }
+
+  function killOrgan(o){
+    o.dead=true;o.viruses=0;o.threat='';
+    addLog('bad',`💀 ¡${o.name} fue destruido!`);
+  }
+
+  function showEventBanner(ev){
+    document.getElementById('ev-icon').textContent=ev.icon;
+    document.getElementById('ev-name').textContent='EVENTO: '+ev.name.toUpperCase();
+    document.getElementById('ev-desc').textContent=ev.desc;
+    const b=document.getElementById('event-banner');
+    b.classList.add('show');
+    setTimeout(()=>b.classList.remove('show'),3500);
+  }
+
+  /* ═══════════════════════════════
+     VICTORIA / DERROTA
+  ═══════════════════════════════ */
+  function checkWinLose(){
+    if(state.gameOver) return false;
+    const alive = state.organs.filter(o=>!o.dead);
+    const dead  = state.organs.filter(o=>o.dead);
+
+    // VICTORIA: todos los órganos vivos están curados (cured=true) y hay al menos 3 vivos
+    const allCured = alive.length >= 3 && alive.every(o => o.cured);
+    if(allCured){
+      endGame(true); return true;
+    }
+    // DERROTA: 3 o más órganos destruidos
+    if(dead.length>=3){
+      endGame(false); return true;
+    }
+    return false;
+  }
+
+  function endGame(won){
+    state.gameOver=true;
+    if(botTimer){clearTimeout(botTimer);botTimer=null;}
+    document.getElementById('bot-thinking').classList.remove('show');
+    const ps=document.getElementById('patient-section');
+    if(won){ ps.classList.add('win-flash'); }
+    const screen=document.getElementById('endscreen');
+    const modeStr=gameMode==='bot'?'vos + bot':'dos jugadores';
+    if(won){
+      document.getElementById('end-icon').textContent  = '🧬';
+      document.getElementById('end-title').textContent = '¡PACIENTE CURADO!';
+      document.getElementById('end-title').className   = 'end-title win';
+      document.getElementById('end-sub').textContent   =
+        `¡Excelente trabajo (${modeStr})! Curaron todos los órganos en ${state.round} rondas. ¡El paciente sobrevivió!`;
+    } else {
+      document.getElementById('end-icon').textContent  = '☠️';
+      document.getElementById('end-title').textContent = 'PACIENTE PERDIDO';
+      document.getElementById('end-title').className   = 'end-title lose';
+      const dead=state.organs.filter(o=>o.dead).map(o=>o.name).join(', ');
+      document.getElementById('end-sub').textContent   =
+        `El virus venció (${modeStr}). Órganos destruidos: ${dead}. ¡Intentalo de nuevo!`;
+    }
+    setTimeout(()=>screen.classList.add('open'), won?900:200);
+  }
+
+  /* ── Log ── */
+  function addLog(type,msg){
+    const panel=document.getElementById('log-panel');
+    const span=document.createElement('span');
+    span.className='log-entry '+type;
+    span.textContent=msg;
+    panel.innerHTML='';
+    panel.appendChild(span);
+  }
+
+  return {startGame,goToMenu,init,resetLevel,restart,endTurn,drawCard,closeModal};
+})();
+</script>
+</body>
+</html>
